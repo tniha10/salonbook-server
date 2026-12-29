@@ -39,6 +39,17 @@ app.use(
   })
 );
 
+// Make sure the database is connected before handling any API request.
+app.use("/api", async (_, res, next) => {
+  try {
+    await connectToDatabase();
+    next();
+  } catch (error) {
+    console.error("MongoDB connection failed:", error.message);
+    res.status(503).json({ message: "Database is not connected." });
+  }
+});
+
 app.get("/api/health", (_, res) => {
   if (mongoose.connection.readyState !== 1) {
     return res.status(503).json({ message: "Database is not connected." });
@@ -94,10 +105,6 @@ app.use((error, _, res, __) => {
   }
 
   return res.status(500).json({ message: "Something went wrong. Please try again." });
-});
-
-connectToDatabase().catch((error) => {
-  console.error("MongoDB connection failed:", error.message);
 });
 
 app.listen(PORT, () => {
