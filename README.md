@@ -1,6 +1,6 @@
-# BeautyNest Server
+# SalonBook Server
 
-Express REST API for BeautyNest. It serves services, appointments, users, image uploads, Stripe Checkout and verified payment webhooks.
+Express REST API for SalonBook. It serves services, appointments, users, image uploads, Stripe Checkout and verified payment webhooks.
 
 **Live API:** `https://<your-server-domain>`  
 **Repository:** `https://github.com/<your-username>/salonbook-server`

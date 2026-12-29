@@ -55,7 +55,7 @@ app.get("/api/health", (_, res) => {
     return res.status(503).json({ message: "Database is not connected." });
   }
 
-  return res.json({ message: "BeautyNest API is running." });
+  return res.json({ message: "SalonBook API is running." });
 });
 
 // Stripe needs the raw body to verify its signature, so this route is mounted
@@ -108,5 +108,5 @@ app.use((error, _, res, __) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`BeautyNest server running on port ${PORT}`);
+  console.log(`SalonBook server running on port ${PORT}`);
 });
