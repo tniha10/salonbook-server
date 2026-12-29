@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 
+let connecting = null;
+
 async function connectToDatabase() {
   if (mongoose.connection.readyState === 1) {
     return mongoose.connection;
@@ -11,11 +13,18 @@ async function connectToDatabase() {
     throw new Error("MONGODB_URI is not configured on the server.");
   }
 
-  await mongoose.connect(uri, {
-    dbName: process.env.MONGODB_DB_NAME || undefined,
-  });
+  if (!connecting) {
+    connecting = mongoose
+      .connect(uri, {
+        dbName: process.env.MONGODB_DB_NAME || undefined,
+        serverSelectionTimeoutMS: 10000,
+      })
+      .finally(() => {
+        connecting = null;
+      });
+  }
 
-  console.log("MongoDB connected");
+  await connecting;
   return mongoose.connection;
 }
 
