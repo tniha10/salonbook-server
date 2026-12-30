@@ -165,6 +165,18 @@ async function getWebhookAppointment(session, res) {
   return appointment;
 }
 
+async function refundSession(stripe, session) {
+  try {
+    await stripe.refunds.create(
+      { payment_intent: session.payment_intent },
+      { idempotencyKey: `refund-${session.id}` }
+    );
+  } catch (error) {
+    // Stripe can send the same event again after the refund is already done.
+    if (error.code !== "charge_already_refunded") throw error;
+  }
+}
+
 // This handler is mounted separately with express.raw() BEFORE express.json().
 async function handleWebhook(req, res) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -189,7 +201,27 @@ async function handleWebhook(req, res) {
       const appointment = await getWebhookAppointment(session, res);
       if (!appointment) return null;
 
-      if (appointment.paymentStatus !== "paid") {
+      if (appointment.status === "cancelled" && appointment.paymentStatus !== "paid") {
+        // Cancelled while the customer was on Checkout: return the money.
+        await refundSession(stripe, session);
+        await Transaction.updateOne(
+          { stripeSessionId: session.id },
+          {
+            $setOnInsert: {
+              appointmentId: String(appointment._id),
+              customerId: appointment.customerId,
+              amount:
+                session.amount_total != null
+                  ? session.amount_total / 100
+                  : appointment.servicePrice,
+              currency: session.currency || "usd",
+              status: "failed",
+              createdAt: new Date(),
+            },
+          },
+          { upsert: true }
+        );
+      } else if (appointment.paymentStatus !== "paid") {
         await Transaction.updateOne(
           { stripeSessionId: session.id },
           {
