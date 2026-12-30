@@ -2,8 +2,9 @@
 
 Express REST API for SalonBook. It serves services, appointments, users, image uploads, Stripe Checkout and verified payment webhooks.
 
-**Live API:** `https://<your-server-domain>`  
-**Repository:** `https://github.com/<your-username>/salonbook-server`
+- **Live website:** https://salonbook-client-silk.vercel.app/
+- **Client repository:** https://github.com/tniha10/salonbook-client
+- **Server repository:** https://github.com/tniha10/salonbook-server
 
 ## Features
 
