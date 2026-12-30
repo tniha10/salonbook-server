@@ -13,11 +13,29 @@ const adminRouter = express.Router();
 customerRouter.use(verifyToken, requireRole("customer"));
 adminRouter.use(verifyToken, requireRole("admin"));
 
-function todayString() {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
-    .toISOString()
-    .slice(0, 10);
+// The salon is in Dhaka, but the hosting server may use another time zone.
+function salonNow() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const get = (type) => parts.find((part) => part.type === type).value;
+
+  return {
+    date: `${get("year")}-${get("month")}-${get("day")}`,
+    minutes: Number(get("hour")) * 60 + Number(get("minute")),
+  };
+}
+
+function slotMinutes(slot) {
+  const [time, period] = slot.split(" ");
+  const [hour, minute] = time.split(":").map(Number);
+  return ((hour % 12) + (period === "PM" ? 12 : 0)) * 60 + minute;
 }
 
 function validDate(date) {
@@ -100,12 +118,17 @@ customerRouter.post(
       return sendError(res, 400, "This is not a valid service ID.");
     }
 
-    if (!validDate(appointmentDate) || appointmentDate < todayString()) {
+    const now = salonNow();
+    if (!validDate(appointmentDate) || appointmentDate < now.date) {
       return sendError(res, 400, "Please choose a valid future appointment date.");
     }
 
     if (!TIME_SLOTS.includes(timeSlot)) {
       return sendError(res, 400, "Please choose a time slot from the list.");
+    }
+
+    if (appointmentDate === now.date && slotMinutes(timeSlot) <= now.minutes) {
+      return sendError(res, 400, "This time slot has already passed. Please choose another.");
     }
 
     const service = await Service.findById(serviceId).lean();
